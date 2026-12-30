@@ -1,23 +1,20 @@
-
 import numpy as np
-from scipy.signal import butter, filtfilt
+from scipy.signal import butter, filtfilt, hilbert
 
 
 def am_demodulation(
     received_signal,
     carrier_frequency,
     sampling_rate,
-    cutoff_frequency
+    cutoff_frequency,
+    modulation_index=0.5
 ):
-    """
-    Recover the message signal using envelope detection.
-    """
+    """Recover the original message using envelope detection."""
 
-    analytic_signal = None
+    if not 0 < modulation_index <= 1:
+        raise ValueError("Invalid modulation index")
 
-    from scipy.signal import hilbert
     analytic_signal = hilbert(received_signal)
-
     envelope = np.abs(analytic_signal)
 
     b, a = butter(
@@ -26,11 +23,11 @@ def am_demodulation(
         btype="low"
     )
 
-    recovered_signal = filtfilt(
-        b, a, envelope
-    )
+    recovered_signal = filtfilt(b, a, envelope)
 
     recovered_signal -= np.mean(recovered_signal)
+
+    recovered_signal /= modulation_index
 
     return recovered_signal
 
@@ -46,8 +43,9 @@ if __name__ == "__main__":
     modulated = (1 + 0.5 * message) * carrier
 
     recovered = am_demodulation(
-        modulated, 10000, fs, 3000
+        modulated, 10000, fs, 3000, 0.5
     )
 
     print("AM Demodulation Completed")
+    print("Original Message Recovered")
     print("Recovered Samples:", len(recovered))
