@@ -6,11 +6,15 @@ from src.modulation import am_modulation
 from src.demodulation import am_demodulation
 from src.noise_analysis import add_awgn
 from src.signal_visualization import plot_rf_signals
+from src.performance_metrics import (
+    calculate_snr,
+    calculate_mse,
+    calculate_correlation
+)
 
 
 def main():
 
-    # System configuration
     sampling_rate = 100000
     duration = 0.05
 
@@ -18,52 +22,62 @@ def main():
     message_frequency = 1000
     modulation_index = 0.5
 
-    # Transmitter: Generate signals
+    # Transmitter
     time, carrier = generate_carrier(
-        carrier_frequency,
-        sampling_rate,
-        duration
+        carrier_frequency, sampling_rate, duration
     )
 
     _, message = generate_message(
-        message_frequency,
-        sampling_rate,
-        duration
+        message_frequency, sampling_rate, duration
     )
 
-    # AM modulation
     modulated_signal = am_modulation(
-        carrier,
-        message,
-        modulation_index
+        carrier, message, modulation_index
     )
 
-    # RF channel: Add noise
+    # Communication channel
     received_signal = add_awgn(
-        modulated_signal,
-        snr_db=20
+        modulated_signal, snr_db=20
     )
 
-    # Receiver: Demodulation
+    # Receiver
     recovered_signal = am_demodulation(
         received_signal,
         carrier_frequency,
         sampling_rate,
-        cutoff_frequency=3000
+        cutoff_frequency=3000,
+        modulation_index=modulation_index
     )
 
-    # Display results
+    # Performance evaluation
+    measured_snr = calculate_snr(
+        modulated_signal, received_signal
+    )
+
+    mse = calculate_mse(
+        message, recovered_signal
+    )
+
+    correlation = calculate_correlation(
+        message, recovered_signal
+    )
+
     print("\nRF COMMUNICATION SYSTEM")
-    print("-----------------------------")
+    print("=" * 40)
     print("Transmitter: ACTIVE")
     print("AM Modulation: SUCCESS")
-    print("RF Channel: AWGN")
+    print("AWGN Channel: ACTIVE")
     print("Receiver: ACTIVE")
     print("Demodulation: SUCCESS")
-    print("Message Recovery: SUCCESS")
-    print("-----------------------------")
+    print("=" * 40)
 
-    # CRO-style visualization
+    print("Measured SNR:", round(measured_snr, 2), "dB")
+    print("Recovery MSE:", round(mse, 6))
+    print("Signal Correlation:", round(correlation, 4))
+
+    print("=" * 40)
+
+    # Waveform visualization
     plot_rf_signals(
         time,
         carrier,
