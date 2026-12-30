@@ -83,3 +83,35 @@ def test_am_demodulation():
 
     assert len(recovered) == len(message)
     assert correlation > 0.95
+from src.performance_metrics import (
+    calculate_snr,
+    calculate_mse,
+    calculate_correlation
+)
+
+
+def test_mse_calculation():
+    original = np.array([1.0, 2.0, 3.0])
+    recovered = np.array([1.0, 2.0, 3.0])
+
+    assert calculate_mse(original, recovered) == 0.0
+
+
+def test_correlation_calculation():
+    original = np.array([1.0, 2.0, 3.0, 4.0])
+    recovered = np.array([2.0, 4.0, 6.0, 8.0])
+
+    assert calculate_correlation(
+        original, recovered
+    ) > 0.99
+
+
+def test_snr_calculation():
+    original = np.ones(1000)
+    noisy = original + np.full(1000, 0.1)
+
+    snr = calculate_snr(original, noisy)
+
+    assert np.isfinite(snr)
+    assert snr > 0
+
